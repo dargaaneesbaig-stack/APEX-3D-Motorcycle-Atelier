@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex 3D Motorcycle Atelier v6.0 &mdash; Advanced 3D Studio</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Main Stylesheet & Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- 3D & Animation Libraries -->
+  <script src="libs/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+  
+  <script src="libs/OrbitControls.js"></script>
+  <script>
+    if (typeof THREE !== 'undefined' && !THREE.OrbitControls) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+    }
+  </script>
+
+  <script src="libs/gsap.min.js"></script>
+  <script>
+    if (typeof gsap === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"><\/script>');
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+
+  <!-- 3D Viewport Canvas Container -->
+  <div id="canvas-container">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+
+  <!-- UI Overlay Layer -->
+  <div class="ui-layer">
+
+    <!-- Top Navigation & Specs HUD -->
+    <header class="top-navbar interactive">
+      <div class="brand-section">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 16c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3zm14 0c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3zm-2.82-5.41L14.7 6.3c-.38-.47-.95-.74-1.56-.74H8.76c-.72 0-1.37.4-1.69 1.04L5.61 9.51c-.69.21-1.31.59-1.81 1.09L2.3 9.1c-.39-.39-1.02-.39-1.41 0s-.39 1.02 0 1.41l1.6 1.6C2.18 12.57 2 13.26 2 14c0 2.21 1.79 4 4 4 1.74 0 3.22-1.11 3.77-2.67l3.61.67c.2.04.4.06.6.06.31 0 .61-.06.89-.17l3.78 2.05c.42.23.94.13 1.25-.23.36-.42.29-1.05-.15-1.39l-2.57-1.99C17.74 13.68 18 12.87 18 12c0-.46-.08-.9-.22-1.41z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>APEX 3D MOTORCYCLE <span class="badge">ATELIER v6.0</span></h1>
+          <p>MODULAR 3D ATELIER &bull; MULTI-MODEL BUILDER</p>
+        </div>
+      </div>
+
+      <!-- Live Performance Telemetry Specs Bar -->
+      <div class="hud-specs-bar">
+        <div class="spec-item">
+          <span class="spec-label">POWER</span>
+          <span class="spec-value" id="spec-hp">185 HP</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">TORQUE</span>
+          <span class="spec-value" id="spec-torque">124 Nm</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">TOP SPEED</span>
+          <span class="spec-value" id="spec-speed">312 KM/H</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">DRY WEIGHT</span>
+          <span class="spec-value" id="spec-weight">186 KG</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">DRAG COEFF</span>
+          <span class="spec-value" id="spec-cd">0.31 Cd</span>
+        </div>
+      </div>
+
+      <!-- Quick Action Controls & Backend Integration -->
+      <div class="top-actions">
+        <button class="action-badge-btn" id="save-build-nav-btn" title="Save current build to cloud database">
+          <span class="btn-icon">💾</span> <span>Save Build</span>
+        </button>
+        <button class="action-badge-btn" id="garage-nav-btn" title="View your saved builds in My Garage">
+          <span class="btn-icon">🏎️</span> <span>My Garage</span> <span class="badge" id="garage-count-badge">0</span>
+        </button>
+        <div id="user-auth-slot" class="user-auth-slot">
+          <button class="auth-btn" id="login-nav-btn">
+            <span class="btn-icon">👤</span> <span>Sign In</span>
+          </button>
+        </div>
+
+        <button class="icon-btn" id="specs-modal-btn" title="View Full Specs &amp; Parts Sheet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </button>
+        <button class="icon-btn" id="xray-mode-btn" title="Toggle X-Ray Wireframe Mode">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </button>
+        <button class="icon-btn" id="snapshot-btn" title="Capture High-Res Studio Snapshot">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </button>
+        <button class="icon-btn" id="mute-btn" title="Mute/Unmute Audio Engine">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="fullscreen-btn" title="Toggle Fullscreen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage: Left & Right Panels -->
+    <div class="main-stage">
+
+      <!-- LEFT PANEL: 35+ INDEPENDENT MODULAR PARTS ATELIER -->
+      <aside class="side-panel interactive" id="side-panel-left">
+        <div class="panel-header">
+          <h2><span class="icon">⚙️</span> 35+ MODULAR PARTS</h2>
+          <span class="badge" id="parts-active-count">35/35 Active</span>
+        </div>
+        <div class="panel-body">
+
+          <!-- Motorcycle Model Selection (Clean in Sidebar) -->
+          <div class="model-select-box">
+            <div class="section-title">
+              <span>MOTORCYCLE MODEL</span>
+              <span style="color:var(--accent-cyan);font-family:var(--font-mono);" id="current-model-badge">SUPERBIKE</span>
+            </div>
+            <div class="model-grid-2x2">
+              <button class="model-cat-btn" data-model="classic" title="Classic / Royal Enfield Retro Inspired">
+                <span class="cat-icon">🏍️</span>
+                <span class="cat-name">Classic</span>
+              </button>
+              <button class="model-cat-btn" data-model="racing" title="Purebred Track Racing Motorcycle">
+                <span class="cat-icon">🏁</span>
+                <span class="cat-name">Racing</span>
+              </button>
+              <button class="model-cat-btn" data-model="adventure" title="Adventure Touring Machine">
+                <span class="cat-icon">🧭</span>
+                <span class="cat-name">Adventure</span>
+              </button>
+              <button class="model-cat-btn active" data-model="superbike" title="Hyper-Aerodynamic Superbike">
+                <span class="cat-icon">⚡</span>
+                <span class="cat-name">Superbike</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Auto-Build Hero Section -->
+          <div class="auto-build-box">
+            <button class="btn-auto-build" id="btn-auto-build">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span>Make By Itself (Auto-Assemble)</span>
+            </button>
+            <div class="build-status-text" id="build-status-text">Ready for self-assembly sequence</div>
+            <div class="build-progress-bar-bg">
+              <div class="build-progress-bar-fill" id="build-progress-bar" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Exploded View Slider -->
+          <div class="slider-control-group">
+            <div class="slider-header">
+              <span>EXPLODED VIEW INSPECTION</span>
+              <span class="slider-val-tag" id="explode-val">0%</span>
+            </div>
+            <input type="range" id="explode-slider" min="0" max="100" value="0">
+          </div>
+
+          <!-- Quick Configuration Management Buttons -->
+          <div class="config-actions-row">
+            <button class="chip-btn" id="save-config-btn" title="Save current build to browser">💾 Save Build</button>
+            <button class="chip-btn" id="load-config-btn" title="Load saved build">📂 Load Build</button>
+            <button class="chip-btn" id="export-json-btn" title="Export build as JSON file">📥 Export JSON</button>
+            <button class="chip-btn" id="reset-config-btn" title="Reset bike to model default">🔄 Reset</button>
+          </div>
+
+          <!-- Part Search Filter -->
+          <div class="part-search-wrap">
+            <input type="text" id="part-search-input" placeholder="🔍 Filter 35 configurable parts...">
+          </div>
+
+          <!-- 35 Independently Configurable Parts List -->
+          <div class="section-title">
+            <span>CONFIGURABLE COMPONENTS</span>
+            <span style="color:var(--accent-cyan);font-family:var(--font-mono);">35 PARTS</span>
+          </div>
+
+          <div class="parts-list" id="parts-list-container">
+            <!-- Dynamically populated or static 35 parts with styles & toggles -->
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: SPECIALIZED ATELIER STUDIOS (TABBED UI) -->
+      <aside class="side-panel side-panel-right interactive" id="side-panel-right">
+        
+        <!-- Segmented Tab Bar -->
+        <div class="panel-tabs-bar">
+          <button class="tab-btn active" data-tab="tab-paint" title="Paint &amp; Finishes Studio">
+            <span>🎨 Paint</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-tank" title="15 Fuel Tank Geometries">
+            <span>⛽ Tank</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-seats" title="Seat &amp; Ergonomics Studio">
+            <span>💺 Seats</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-exhaust" title="Silencer &amp; Exhaust Studio">
+            <span>💨 Exhaust</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-wheels" title="Tyre &amp; Wheel Studio">
+            <span>🛞 Wheels</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-electronics" title="Electronics &amp; Ride Modes">
+            <span>⚡ Sim/ABS</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-studio" title="Showroom &amp; 360 Cameras">
+            <span>🔄 Studio</span>
+          </button>
+        </div>
+
+        <div class="panel-body">
+
+          <!-- TAB 1: PAINT & COLOR STUDIO (30+ Selectable Colors, 7 Finishes, Target Part) -->
+          <div class="tab-content active" id="tab-paint">
+            <div>
+              <div class="section-title">PAINT TARGET COMPONENT</div>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn active" data-paint-target="body">🏍️ Full Bodywork</button>
+                <button class="chip-btn" data-paint-target="tank">⛽ Fuel Tank</button>
+                <button class="chip-btn" data-paint-target="frame">⚙️ Chassis Frame</button>
+                <button class="chip-btn" data-paint-target="wheels">🛞 Wheel Rims</button>
+                <button class="chip-btn" data-paint-target="seat">💺 Rider Saddle</button>
+                <button class="chip-btn" data-paint-target="calipers">🛑 Brake Calipers</button>
+              </div>
+            </div>
+
+            <!-- Surface Finishes -->
+            <div>
+              <div class="section-title">SURFACE FINISH (7 SPECULAR PROFILES)</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-finish="gloss">High Gloss</button>
+                <button class="chip-btn" data-finish="matte">Matte Satin</button>
+                <button class="chip-btn" data-finish="metallic">Metallic Flake</button>
+                <button class="chip-btn" data-finish="satin">Satin Pearl</button>
+                <button class="chip-btn" data-finish="chrome">Liquid Chrome</button>
+                <button class="chip-btn" data-finish="carbon">Carbon Fiber</button>
+                <button class="chip-btn" data-finish="brushed">Brushed Alloy</button>
+              </div>
+            </div>
+
+            <!-- 30+ Selectable Paint Colors Palette -->
+            <div>
+              <div class="section-title">
+                <span>PREMIUM COLOR PALETTE</span>
+                <span style="color:var(--accent-cyan);font-family:var(--font-mono);" id="color-name-badge">Crimson Red</span>
+              </div>
+              <div class="color-palette-grid" id="color-palette-30">
+                <!-- 30 Colors populated with tooltip and hex values -->
+              </div>
+              <div class="custom-color-picker-wrap">
+                <input type="color" class="color-input-btn" id="custom-color-picker" value="#ff1e27">
+                <span style="font-size: 12px; color: var(--text-muted);">Custom RGB / Hex Color Picker</span>
+              </div>
+            </div>
+
+            <!-- Livery & Racing Decals -->
+            <div>
+              <div class="section-title">RACING DECALS &amp; GRAPHICS</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-decal="stripes">Double Stripes</button>
+                <button class="chip-btn" data-decal="hexgrid">Cyber Hex Grid</button>
+                <button class="chip-btn" data-decal="number07">Apex #07 Roundel</button>
+                <button class="chip-btn" data-decal="none">Solid Clean</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: FUEL TANK STUDIO (15 3D Tank Shapes) -->
+          <div class="tab-content" id="tab-tank">
+            <div>
+              <div class="section-title">15 TANK SHAPE GEOMETRIES</div>
+              <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Select a preset to visibly reshape the 3D tank structure in real time.</p>
+              <div class="chip-grid" id="tank-presets-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-tank-shape="classic_round">1. Classic Round</button>
+                <button class="chip-btn" data-tank-shape="teardrop">2. Vintage Teardrop</button>
+                <button class="chip-btn" data-tank-shape="sport">3. Sport Angular</button>
+                <button class="chip-btn" data-tank-shape="racing">4. Track Racing</button>
+                <button class="chip-btn active" data-tank-shape="superbike">5. Hyper Superbike</button>
+                <button class="chip-btn" data-tank-shape="adventure">6. Adventure 30L</button>
+                <button class="chip-btn" data-tank-shape="touring">7. Long-Haul Touring</button>
+                <button class="chip-btn" data-tank-shape="compact">8. Compact Roadster</button>
+                <button class="chip-btn" data-tank-shape="extended">9. Extended Sprint</button>
+                <button class="chip-btn" data-tank-shape="muscle">10. Power Muscle</button>
+                <button class="chip-btn" data-tank-shape="cafe">11. Cafe Indented</button>
+                <button class="chip-btn" data-tank-shape="flattrack">12. Flat Tracker</button>
+                <button class="chip-btn" data-tank-shape="endurance">13. Endurance Dual-Cap</button>
+                <button class="chip-btn" data-tank-shape="cyber">14. Neo-Cyber Mecha</button>
+                <button class="chip-btn" data-tank-shape="baja">15. Baja Desert Rally</button>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div class="section-title">TANK DIMENSION MODIFIERS</div>
+              <div class="slider-control-group" style="margin-bottom: 10px;">
+                <div class="slider-header">
+                  <span>TANK WIDTH / BULGE</span>
+                  <span class="slider-val-tag" id="tank-bulge-val">1.0x</span>
+                </div>
+                <input type="range" id="tank-slider" min="0.75" max="1.35" step="0.05" value="1.0">
+              </div>
+
+              <div class="part-card active">
+                <div class="part-name">Silicone Knee Grip Traction Pads</div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="tank-kneepads-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SEATS & ERGONOMICS STUDIO -->
+          <div class="tab-content" id="tab-seats">
+            <div>
+              <div class="section-title">REALISTIC SEAT ARCHITECTURE</div>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-seat-style="classic_single">Classic Solo Spring</button>
+                <button class="chip-btn" data-seat-style="dual_comfort">Dual Comfort Touring</button>
+                <button class="chip-btn" data-seat-style="racing">Monoposto Racing Foam</button>
+                <button class="chip-btn active" data-seat-style="split_sport">Split Sport Alcantara</button>
+                <button class="chip-btn" data-seat-style="touring">Touring Gel Cushion</button>
+                <button class="chip-btn" data-seat-style="premium_leather">Premium Tuck &amp; Roll</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">SEAT UPHOLSTERY COLOR</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-seat-color="#14161a">Obsidian Black</button>
+                <button class="chip-btn" data-seat-color="#6e3c1e">Cognac Tan</button>
+                <button class="chip-btn" data-seat-color="#8a1818">Crimson Wine</button>
+                <button class="chip-btn" data-seat-color="#3b2518">Espresso Brown</button>
+                <button class="chip-btn" data-seat-color="#3b424d">Alcantara Slate</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">HANDLEBAR &amp; COCKPIT ERGONOMICS</div>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-bar-style="classic_upright">Classic Upright Chrome</button>
+                <button class="chip-btn active" data-bar-style="clipons">Racing Low Clip-Ons</button>
+                <button class="chip-btn" data-bar-style="adventure_tapered">Adventure Tapered Wide</button>
+                <button class="chip-btn" data-bar-style="drag">Low Drag Bar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: EXHAUSTS & SILENCER STUDIO (10 Exhaust Designs & Sound Profiles) -->
+          <div class="tab-content" id="tab-exhaust">
+            <div>
+              <div class="section-title">10 EXHAUST SILENCER DESIGNS</div>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-exhaust-style="standard">1. Standard Factory</button>
+                <button class="chip-btn" data-exhaust-style="short_racing">2. Shorty Slash-Cut</button>
+                <button class="chip-btn" data-exhaust-style="titanium">3. Titanium Pie-Cut</button>
+                <button class="chip-btn" data-exhaust-style="carbon_hex">4. Carbon Hex Canister</button>
+                <button class="chip-btn" data-exhaust-style="dual_shotgun">5. Dual Shotgun</button>
+                <button class="chip-btn" data-exhaust-style="underseat">6. Under-Seat Twin</button>
+                <button class="chip-btn" data-exhaust-style="gp_trumpet">7. GP Trumpet</button>
+                <button class="chip-btn" data-exhaust-style="deep_tone">8. Deep-Tone Mega</button>
+                <button class="chip-btn active" data-exhaust-style="akrapovic">9. Akrapovic Hex-Tip</button>
+                <button class="chip-btn" data-exhaust-style="classic_peashooter">10. Classic Chrome Pea</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">EXHAUST SOUND PROFILE (ACOUSTIC SYNTH)</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-sound-profile="v4_hyper">V4 Superbike Screamer</button>
+                <button class="chip-btn" data-sound-profile="twin_thump">Big-Twin Thumper</button>
+                <button class="chip-btn" data-sound-profile="gp_straight">MotoGP Straight-Pipe</button>
+                <button class="chip-btn" data-sound-profile="deep_baffle">Deep Bass Rumble</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">EXHAUST PIPE LENGTH &amp; FINISH</div>
+              <div class="slider-control-group" style="margin-bottom: 10px;">
+                <div class="slider-header">
+                  <span>SILENCER LENGTH</span>
+                  <span class="slider-val-tag" id="exhaust-len-val">1.0x</span>
+                </div>
+                <input type="range" id="exhaust-len-slider" min="0.7" max="1.4" step="0.05" value="1.0">
+              </div>
+
+              <div class="chip-grid">
+                <button class="chip-btn active" data-exhaust-finish="titanium_blue">Heat Blued Titanium</button>
+                <button class="chip-btn" data-exhaust-finish="carbon">Matte Carbon Fiber</button>
+                <button class="chip-btn" data-exhaust-finish="chrome">Mirror Polished Chrome</button>
+                <button class="chip-btn" data-exhaust-finish="black">Cerakote Stealth Black</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: WHEEL & TYRE STUDIO (5 Wheels, 10 Tyre Profiles) -->
+          <div class="tab-content" id="tab-wheels">
+            <div>
+              <div class="section-title">WHEEL RIM STYLES</div>
+              <div class="chip-grid">
+                <button class="chip-btn" data-wheel-style="spoke">Classic Wire Spoked</button>
+                <button class="chip-btn" data-wheel-style="alloy_star">5-Spoke Star Alloy</button>
+                <button class="chip-btn active" data-wheel-style="forged_y">10-Spoke Forged Racing</button>
+                <button class="chip-btn" data-wheel-style="tri_split">Tri-Spoke Sport</button>
+                <button class="chip-btn" data-wheel-style="disc_solid">Solid Aerodynamic Disc</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">10 REALISTIC TYRE PROFILES</div>
+              <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Each profile visibly changes the tyre width, tread geometry, and sidewall markings.</p>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-tyre-profile="sport">1. Sport Road Radial</button>
+                <button class="chip-btn" data-tyre-profile="slick">2. Racing Slick</button>
+                <button class="chip-btn active" data-tyre-profile="track">3. Track Supercorsa</button>
+                <button class="chip-btn" data-tyre-profile="street">4. Street Urban</button>
+                <button class="chip-btn" data-tyre-profile="touring">5. Touring Rain Sipe</button>
+                <button class="chip-btn" data-tyre-profile="adventure">6. Adventure 50/50</button>
+                <button class="chip-btn" data-tyre-profile="dual_sport">7. Dual-Sport Trail</button>
+                <button class="chip-btn" data-tyre-profile="offroad">8. Off-Road Knobby</button>
+                <button class="chip-btn" data-tyre-profile="wide_rear">9. Wide Drag 240mm</button>
+                <button class="chip-btn" data-tyre-profile="classic">10. Classic Vintage Rib</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">BRAKE DISC &amp; CALIPER HARDWARE</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-disc-style="wave">Dual 330mm Floating Wave</button>
+                <button class="chip-btn" data-disc-style="drilled">Classic Cross-Drilled</button>
+                <button class="chip-btn" data-disc-style="carbon">Carbon-Ceramic Matrix</button>
+                <button class="chip-btn" data-disc-style="drum">Vintage Finned Drum</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: PERFORMANCE SIMULATOR, ABS & ELECTRONIC SYSTEMS -->
+          <div class="tab-content" id="tab-electronics">
+            <div>
+              <div class="section-title">4 RIDING MODES (POWER MAPS)</div>
+              <div class="chip-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <button class="chip-btn" data-ride-mode="rain">🌧️ Rain (Soft / 8.5k RPM)</button>
+                <button class="chip-btn" data-ride-mode="street">🏙️ Street (Balanced / 11k)</button>
+                <button class="chip-btn" data-ride-mode="sport">⚡ Sport (Sharp / 13k)</button>
+                <button class="chip-btn active" data-ride-mode="race">🏁 Race (Unrestricted / 14.5k)</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">SAFETY &amp; ELECTRONIC CONTROLS</div>
+              <div class="part-card active" style="margin-bottom: 6px;">
+                <div class="part-name">ABS (Cornering Anti-Lock)</div>
+                <div class="chip-grid" style="margin: 0;">
+                  <button class="chip-btn mini active" data-abs="road">Road</button>
+                  <button class="chip-btn mini" data-abs="track">Track</button>
+                  <button class="chip-btn mini" data-abs="off">Off</button>
+                </div>
+              </div>
+
+              <div class="part-card active" style="margin-bottom: 6px;">
+                <div class="part-name">Traction Control (TCS 1-8)</div>
+                <div class="slider-control-group" style="margin:0;padding:0;background:none;border:none;">
+                  <input type="range" id="tcs-slider" min="0" max="8" value="2" style="width:100px;">
+                  <span class="slider-val-tag" id="tcs-val">L2</span>
+                </div>
+              </div>
+
+              <div class="part-card active" style="margin-bottom: 6px;">
+                <div class="part-name">Bi-Directional Quickshifter</div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="quickshifter-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+
+              <div class="part-card active">
+                <div class="part-name">Launch Control System</div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="launch-control-toggle">
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">SIMULATION DISCLAIMER</div>
+              <p style="font-size:10px;color:var(--text-dim);line-height:1.4;">
+                *All dynamic performance values (HP, speed, braking dive, and traction thresholds) are computer-simulated for virtual studio demonstration.
+              </p>
+            </div>
+          </div>
+
+          <!-- TAB 7: 360-DEGREE ROTATION & CAMERAS -->
+          <div class="tab-content" id="tab-studio">
+            
+            <!-- 360 Turntable Card -->
+            <div class="turntable-card">
+              <div class="turntable-header">
+                <div class="turntable-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                  </svg>
+                  <span>360&deg; TURNTABLE SHOWCASE</span>
+                </div>
+                <button class="icon-btn" id="auto-spin-btn" title="Toggle 360° Continuous Spin">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="slider-control-group">
+                <div class="slider-header">
+                  <span>ROTATION SPEED</span>
+                </div>
+                <input type="range" id="spin-speed-slider" min="0.2" max="4.0" step="0.2" value="1.5">
+              </div>
+            </div>
+
+            <!-- Quick Perspective Buttons -->
+            <div>
+              <div class="section-title">CAMERA PERSPECTIVE VIEWS</div>
+              <div class="camera-angles-row">
+                <button class="cam-btn active" data-cam="threequarter">360&deg; Main</button>
+                <button class="cam-btn" data-cam="front">Front View</button>
+                <button class="cam-btn" data-cam="rear">Rear View</button>
+                <button class="cam-btn" data-cam="left">Left View</button>
+                <button class="cam-btn" data-cam="right">Right View</button>
+                <button class="cam-btn" data-cam="top">Top Down</button>
+                <button class="cam-btn" data-cam="cockpit">Cockpit POV</button>
+                <button class="cam-btn" data-cam="engine">Engine 3D</button>
+              </div>
+            </div>
+
+            <!-- Showroom Lighting Themes -->
+            <div>
+              <div class="section-title">SHOWROOM STUDIO ENVIRONMENT</div>
+              <div class="chip-grid">
+                <button class="chip-btn active" data-env="cyberpunk">Cyber Garage</button>
+                <button class="chip-btn" data-env="cleanroom">Clean Studio</button>
+                <button class="chip-btn" data-env="sunset">Sunset Runway</button>
+                <button class="chip-btn" data-env="midnight">Midnight Track</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title">NEON UNDERGLOW &amp; LIGHTING</div>
+              <div class="part-card active" style="margin-bottom: 8px;">
+                <div class="part-name">Projector Headlight Beam</div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="headlight-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+
+              <div class="part-card active">
+                <div class="part-name">Turntable Neon Underglow</div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="underglow-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+
+              <div class="custom-color-picker-wrap" style="margin-top: 8px;">
+                <input type="color" class="color-input-btn" id="underglow-color" value="#00f0ff">
+                <span style="font-size: 12px; color: var(--text-muted);">Underglow RGB Light Color</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Bottom Control Dock & Cockpit Telemetry Console -->
+    <footer class="bottom-dock interactive">
+      <!-- 12-Step Interactive Assembly Stepper -->
+      <div class="assembly-stepper-container" id="assembly-stepper">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <!-- Superbike Cockpit Dynamic Telemetry & Throttle Console -->
+      <div class="cockpit-console">
+        <!-- Digital Tachometer & Telemetry Bar -->
+        <div class="cockpit-telemetry">
+          <div class="cockpit-gauge mode-gauge">
+            <span class="gauge-label">MODE</span>
+            <span class="gauge-mode" id="hud-mode-text">RACE</span>
+          </div>
+          <div class="cockpit-gauge gear-gauge">
+            <span class="gauge-label">GEAR</span>
+            <span class="gauge-gear" id="hud-gear-num">1</span>
+          </div>
+          <div class="cockpit-gauge speed-gauge">
+            <span class="gauge-label">SPEED</span>
+            <div class="speed-num-wrap">
+              <span class="gauge-val" id="hud-speed-num">0</span>
+              <span class="gauge-unit">KM/H</span>
+            </div>
+          </div>
+          <div class="cockpit-rpm-section">
+            <div class="rpm-header">
+              <span>TACHOMETER</span>
+              <span class="electronics-flags-hud">
+                <span class="flag-pill active" id="flag-abs">ABS</span>
+                <span class="flag-pill active" id="flag-tcs">TCS</span>
+                <span class="flag-pill active" id="flag-qs">QS</span>
+                <span class="flag-pill" id="flag-lc">LC</span>
+              </span>
+              <span><b id="hud-rpm-num">1200</b> <small>RPM</small></span>
+            </div>
+            <div class="rpm-track">
+              <div class="rpm-bar" id="hud-rpm-bar" style="width: 8%;"></div>
+              <div class="rpm-redline-marker"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cockpit Controls Row -->
+        <div class="dock-buttons-row">
+          <!-- Start/Stop Engine Idle Loop Toggle -->
+          <button class="dock-btn engine-start-btn" id="engine-start-btn" title="Toggle Superbike Ignition">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+              <line x1="12" y1="2" x2="12" y2="12"></line>
+            </svg>
+            <span id="engine-start-text">Start Engine (Idle)</span>
+          </button>
+
+          <!-- Quickshifter Gears -->
+          <div class="shifter-group">
+            <button class="dock-btn shifter-btn" id="shift-down-btn" title="Quickshifter Down (Q)">
+              <span>- [Q]</span>
+            </button>
+            <button class="dock-btn shifter-btn" id="shift-up-btn" title="Quickshifter Up (E)">
+              <span>+ [E]</span>
+            </button>
+          </div>
+
+          <!-- Dynamic Throttle Slider -->
+          <div class="throttle-slider-wrap">
+            <span class="throttle-label">THROTTLE</span>
+            <input type="range" id="throttle-slider" min="0" max="100" value="0">
+            <span class="throttle-val-tag" id="throttle-val">0%</span>
+          </div>
+
+          <!-- Hold-to-Rev / Drive Button -->
+          <button class="dock-btn rev-engine-btn" id="hold-rev-btn" title="Hold or press 'W' / Up Arrow to rev and accelerate">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13 2.05v3.03c3.39.49 6 3.39 6 6.92 0 .9-.18 1.75-.48 2.54l2.6 1.53c.56-1.24.88-2.62.88-4.07 0-5.18-3.95-9.45-9-9.95zM12 19c-3.87 0-7-3.13-7-7 0-3.53 2.61-6.43 6-6.92V2.05c-5.06.5-9 4.76-9 9.95 0 5.52 4.47 10 9.99 10 3.31 0 6.24-1.61 8.01-4.09l-2.45-1.45C16.27 18.06 14.28 19 12 19z"/>
+            </svg>
+            <span>Rev / Drive (W)</span>
+          </button>
+
+          <!-- Simulated Braking Button -->
+          <button class="dock-btn brake-btn" id="brake-btn" title="Hold or press 'B' to simulate hydraulic braking &amp; stop light">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+            </svg>
+            <span>Brake (B)</span>
+          </button>
+
+          <!-- Dedicated Aggressive Horn System (Section 7) -->
+          <div class="horn-system-wrap">
+            <select id="horn-profile-select" class="horn-profile-dropdown" title="Select Horn Acoustic Profile">
+              <option value="deep">Deep Tone Horn</option>
+              <option value="sharp" selected>Sharp Dual-Tone</option>
+              <option value="racing">Racing Blaster Pulse</option>
+            </select>
+            <button class="dock-btn horn-dock-btn" id="horn-btn" title="Synthesized Multi-Tone Horn (H)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span>Horn (H)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Dynamic Toast Notification -->
+    <div class="toast-msg" id="toast-msg">
+      <span>Apex 3D Motorcycle Atelier Ready</span>
+    </div>
+
+  </div>
+
+  <!-- SPECS & BUILD CONFIGURATION MODAL (Section 16) -->
+  <div class="modal-backdrop" id="specs-modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="icon">📋</span>
+          <div>
+            <h3>APEX ATELIER BUILD SPECIFICATION SHEET</h3>
+            <p id="modal-model-subtitle">Hyper Superbike &bull; Custom Configuration</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="specs-grid-modal">
+          <div class="specs-card">
+            <h4>SIMULATED PERFORMANCE</h4>
+            <div class="spec-row"><span>Power Output:</span><b id="m-spec-hp">185 HP @ 13,000 RPM</b></div>
+            <div class="spec-row"><span>Peak Torque:</span><b id="m-spec-torque">124 Nm @ 9,500 RPM</b></div>
+            <div class="spec-row"><span>Top Speed:</span><b id="m-spec-speed">312 KM/H</b></div>
+            <div class="spec-row"><span>Dry Weight:</span><b id="m-spec-weight">186 KG</b></div>
+            <div class="spec-row"><span>Drag Coeff (Cd):</span><b id="m-spec-cd">0.31 Cd</b></div>
+            <div class="spec-row"><span>Power-to-Weight:</span><b id="m-spec-ptw">0.99 HP/KG</b></div>
+          </div>
+          <div class="specs-card">
+            <h4>CHASSIS &amp; ELECTRONICS</h4>
+            <div class="spec-row"><span>Active Riding Mode:</span><b id="m-spec-mode">RACE</b></div>
+            <div class="spec-row"><span>Cornering ABS:</span><b id="m-spec-abs">Track Mode</b></div>
+            <div class="spec-row"><span>Traction Control:</span><b id="m-spec-tcs">Level 2 (DTC EVO)</b></div>
+            <div class="spec-row"><span>Quickshifter:</span><b id="m-spec-qs">Bi-Directional Active</b></div>
+            <div class="spec-row"><span>Launch Control:</span><b id="m-spec-lc">Armed</b></div>
+          </div>
+        </div>
+
+        <div class="specs-section-title">ACTIVE 35-PART BUILD BREAKDOWN</div>
+        <div class="parts-breakdown-table" id="modal-parts-table">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="dock-btn" id="modal-export-btn">📥 Download Build JSON</button>
+        <button class="dock-btn" id="modal-done-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION MODAL (SIGN IN / REGISTER) -->
+  <div class="modal-backdrop" id="auth-modal" style="display:none;">
+    <div class="modal-card auth-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="icon">🔐</span>
+          <div>
+            <h3 id="auth-modal-title">APEX ATELIER MEMBER ACCESS</h3>
+            <p>Save custom builds, sync garage across devices &amp; unlock cloud atelier</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="auth-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs">
+          <button class="auth-tab-btn active" id="tab-login-btn">Sign In</button>
+          <button class="auth-tab-btn" id="tab-register-btn">Create Account</button>
+        </div>
+
+        <div id="auth-error-banner" class="auth-error-banner" style="display:none;"></div>
+
+        <form id="auth-form" onsubmit="return false;">
+          <div class="form-group" id="group-name" style="display:none;">
+            <label for="auth-input-name">Rider / Atelier Name</label>
+            <input type="text" id="auth-input-name" class="apex-input" placeholder="e.g. Marc Rossi" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="auth-input-email">Email Address</label>
+            <input type="email" id="auth-input-email" class="apex-input" placeholder="rider@apex.atelier" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="auth-input-password">Password (min. 6 characters)</label>
+            <input type="password" id="auth-input-password" class="apex-input" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="dock-btn primary-glow-btn" id="auth-submit-btn">Sign In to Atelier</button>
+          </div>
+        </form>
+
+        <div class="auth-demo-hint">
+          <span>Admin Demo:</span> <code>admin@apex.atelier</code> / <code>ApexAdmin2026!</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE BUILD TO CLOUD MODAL -->
+  <div class="modal-backdrop" id="save-build-modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="icon">💾</span>
+          <div>
+            <h3>SAVE BUILD TO MY GARAGE</h3>
+            <p>Store full 35-part geometry, paint, finishes, and telemetry specs to SQLite database</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="save-build-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="build-name-input">Build Name *</label>
+          <input type="text" id="build-name-input" class="apex-input" placeholder="e.g. Apex Hyper Corse Edition" required>
+        </div>
+        <div class="form-group">
+          <label for="build-notes-input">Atelier Notes / Tuning Log (Optional)</label>
+          <textarea id="build-notes-input" class="apex-input" rows="3" placeholder="Custom aerodynamic package, race ecu map, titanium exhaust..."></textarea>
+        </div>
+
+        <div class="build-preview-summary" id="build-preview-summary">
+          <!-- Populated live -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="dock-btn secondary" id="save-build-cancel-btn">Cancel</button>
+        <button class="dock-btn primary-glow-btn" id="save-build-confirm-btn">💾 Confirm &amp; Save Build</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY GARAGE MODAL / DRAWER -->
+  <div class="modal-backdrop" id="garage-modal" style="display:none;">
+    <div class="modal-card garage-card-modal">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="icon">🏎️</span>
+          <div>
+            <h3>MY GARAGE &bull; CLOUD BUILDS</h3>
+            <p id="garage-status-subtitle">Manage, duplicate, and reload your custom superbikes into 3D</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="garage-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="garage-filter-bar">
+          <div class="filter-buttons">
+            <button class="filter-tab-btn active" id="filter-all-btn">All Builds (<span id="count-all-builds">0</span>)</button>
+            <button class="filter-tab-btn" id="filter-fav-btn">❤️ Favorites (<span id="count-fav-builds">0</span>)</button>
+          </div>
+          <button class="dock-btn small-btn" id="garage-refresh-btn">🔄 Refresh</button>
+        </div>
+
+        <div class="garage-grid" id="garage-grid">
+          <!-- Populated dynamically with saved build cards -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="dock-btn" id="garage-done-btn">Close Garage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backend Client & Main Application Logic -->
+  <script src="backend_client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

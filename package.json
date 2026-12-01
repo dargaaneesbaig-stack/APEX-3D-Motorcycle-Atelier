@@ -1,0 +1,14 @@
+{
+  "name": "apex-3d-motorcycle-atelier",
+  "version": "6.0.0",
+  "description": "Apex 3D Motorcycle Atelier & Modular Auto-Assembly Studio Full-Stack",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "test": "node test_backend.js",
+    "dev": "node --watch backend/server.js"
+  },
+  "keywords": ["threejs", "webgl", "3d", "motorcycle", "customizer", "auto-assembly", "fullstack", "sqlite", "express"],
+  "author": "APEX Atelier Team",
+  "license": "MIT"
+}

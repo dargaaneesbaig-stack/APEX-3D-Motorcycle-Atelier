@@ -1,0 +1,8 @@
+.vercel
+node_modules
+.DS_Store
+*.log
+backend/.env
+backend/database/*.sqlite
+backend/database/*.sqlite-shm
+backend/database/*.sqlite-wal
